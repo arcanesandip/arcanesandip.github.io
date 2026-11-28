@@ -23,9 +23,11 @@ graph TD
 1. **`builder/scanner.py`** calls the GitHub API for the repos listed in
    `PINNED_REPOS`, pulls the first image out of each repo's README, and
    generates desktop (800×450) and mobile (400×225) WebP thumbnails. It
-   also refreshes the profile picture from the GitHub avatar. Everything
-   is written to `projects.json` in one atomic write (temp file + `os.replace`)
-   so the file is never left half-written.
+   also refreshes the profile picture, counts selected languages across
+   public repositories, and imports the latest two Medium articles from
+   the profile RSS feed. If Medium is unavailable, the last generated
+   articles are retained. The complete payload is written to `projects.json`
+   in one atomic write (temp file + `os.replace`).
 2. **A GitHub Actions workflow** (`.github/workflows/`) runs the scanner
    daily (and on manual trigger), commits any changed `projects.json` /
    thumbnails back to the branch, and deploys the repo to GitHub Pages.

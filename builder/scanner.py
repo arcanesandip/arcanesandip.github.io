@@ -8,9 +8,8 @@ Why:
     when the process is interrupted.
 
 Failure boundaries and tradeoffs:
-- The script treats network failures and malformed responses as fatal
-    and calls `sys.exit(1)` to avoid leaving assets out-of-sync with the
-    JSON payload.
+- GitHub API failures are fatal to avoid writing an incomplete project list.
+- Medium feed failures retain the most recently generated articles.
 """
 
 import requests
@@ -19,13 +18,21 @@ import json
 import os
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from html import unescape
 from requests.exceptions import RequestException
 from PIL import Image
 from io import BytesIO
 
 # 1. SETTINGS
 USERNAME = "arcanesandip"
-PINNED_REPOS = ["collaboration", "dotfiles", "python-foundations", "react-starter", "imgkit"]
+PINNED_REPOS = ["cisco-networking-labs", "collaboration", "dotfiles"]
+LANGUAGE_SUMMARY = ["HTML", "Lua", "Python", "JavaScript"]
+MEDIUM_FEED_URL = f"https://medium.com/feed/@{USERNAME}"
+MEDIUM_ARTICLE_LIMIT = 2
+CONTENT_NAMESPACE = "{http://purl.org/rss/1.0/modules/content/}encoded"
 
 # Base folder paths relative to this script
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -42,6 +49,65 @@ def get_auth_headers():
     if GITHUB_TOKEN:
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
     return headers
+
+def fetch_medium_articles():
+    """Fetch the latest articles and summaries from the Medium RSS feed."""
+    try:
+        response = requests.get(MEDIUM_FEED_URL, timeout=15)
+        response.raise_for_status()
+        channel = ET.fromstring(response.content).find("channel")
+        if channel is None:
+            raise ValueError("Medium RSS feed has no channel element")
+    except (RequestException, ET.ParseError, ValueError) as e:
+        print(f"Warning: Could not fetch Medium articles: {e}")
+        return None
+
+    articles = []
+    for item in channel.findall("item")[:MEDIUM_ARTICLE_LIMIT]:
+        title = item.findtext("title", "").strip()
+        url = item.findtext("link", "").split("?", 1)[0].strip()
+        published = item.findtext("pubDate", "").strip()
+        content = item.findtext(CONTENT_NAMESPACE) or item.findtext("description", "")
+        paragraphs = re.findall(r"<p[^>]*>(.*?)</p>", content, flags=re.IGNORECASE | re.DOTALL)
+        summary_source = paragraphs[0] if paragraphs else content
+        summary = unescape(re.sub(r"<[^>]+>", " ", summary_source))
+        summary = re.sub(r"\s+", " ", summary).strip()
+        if len(summary) > 240:
+            summary = summary[:237].rsplit(" ", 1)[0] + "..."
+
+        try:
+            published_at = parsedate_to_datetime(published).date().isoformat()
+        except (TypeError, ValueError):
+            print(f"Warning: Skipping Medium article with invalid publication date: {title}")
+            continue
+
+        if title and url:
+            articles.append({
+                "title": title,
+                "url": url,
+                "published_at": published_at,
+                "summary": summary
+            })
+
+    return articles
+
+def load_existing_articles():
+    """Keep the last known Medium data if the feed is temporarily unavailable."""
+    existing_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'projects.json'))
+    try:
+        with open(existing_path, encoding="utf-8") as existing_file:
+            existing_data = json.load(existing_file)
+    except FileNotFoundError:
+        return []
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"Warning: Could not preserve existing Medium articles: {e}")
+        return []
+
+    articles = existing_data.get("articles", []) if isinstance(existing_data, dict) else []
+    if not isinstance(articles, list):
+        print("Warning: Existing Medium article data is invalid; using an empty list.")
+        return []
+    return articles
 
 def get_image_from_readme(repo_name):
     """Checks main and master branches for the first image in README."""
@@ -162,7 +228,7 @@ def main():
     # 1. PROCESS PROFILE PIC FIRST
     pfp_path = process_profile_pic()
     
-    api_url = f"https://api.github.com/users/{USERNAME}/repos"
+    api_url = f"https://api.github.com/users/{USERNAME}/repos?per_page=100"
     headers = get_auth_headers()
     try:
         response = requests.get(api_url, timeout=10, headers=headers)
@@ -181,31 +247,53 @@ def main():
         print(f"Connection Error: {e}")
         sys.exit(1)
     
+    repos_by_name = {repo["name"]: repo for repo in repos}
     portfolio_data = []
 
+    for name in PINNED_REPOS:
+        repo = repos_by_name.get(name)
+        if not repo:
+            print(f"Warning: Pinned repository not found: {name}")
+            continue
+
+        print(f"Adding: {name}")
+        raw_img_url = get_image_from_readme(name)
+        local_img_paths = None
+        if raw_img_url:
+            local_img_paths = process_and_save_image(raw_img_url, name)
+
+        portfolio_data.append({
+            "name": name,
+            "description": repo.get('description', ""),
+            "url": repo['html_url'],
+            "stars": repo['stargazers_count'],
+            "language": repo['language'],
+            "tags": repo.get('topics', []),
+            "images": local_img_paths
+        })
+
+    language_counts = {}
     for repo in repos:
-        name = repo['name']
-        if name in PINNED_REPOS:
-            print(f"Adding: {name}")
-            raw_img_url = get_image_from_readme(name)
-            local_img_paths = None
-            if raw_img_url:
-                local_img_paths = process_and_save_image(raw_img_url, name)
-            
-            portfolio_data.append({
-                "name": name,
-                "description": repo.get('description', ""),
-                "url": repo['html_url'],
-                "stars": repo['stargazers_count'],
-                "language": repo['language'],
-                "tags": repo.get('topics', []),
-                "images": local_img_paths
-            })
+        language = repo.get("language")
+        if language:
+            language_counts[language] = language_counts.get(language, 0) + 1
+
+    languages = [
+        {"name": language, "count": language_counts[language]}
+        for language in LANGUAGE_SUMMARY
+        if language_counts.get(language)
+    ]
+    articles = fetch_medium_articles()
+    if articles is None:
+        articles = load_existing_articles()
 
     # 2. SAVE AS NEW STRUCTURE
     output = {
         "profile_img": pfp_path,
-        "projects": portfolio_data
+        "projects": portfolio_data,
+        "languages": languages,
+        "articles": articles,
+        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     }
 
     # Safely write the portfolio JSON atomically to prevent corruption

@@ -2,6 +2,21 @@
     "profile_img": "./public/assets/profile.webp",
     "projects": [
         {
+            "name": "cisco-networking-labs",
+            "description": "Cisco networking labs \u2014 Packet Tracer + physical hardware, with real troubleshooting notes.",
+            "url": "https://github.com/arcanesandip/cisco-networking-labs",
+            "stars": 0,
+            "language": null,
+            "tags": [
+                "ccna",
+                "cisco",
+                "networking",
+                "networking-labs",
+                "vlan"
+            ],
+            "images": null
+        },
+        {
             "name": "collaboration",
             "description": "A simple collaborative website where anyone can add their name to learn how to use git and github.",
             "url": "https://github.com/arcanesandip/collaboration",
@@ -29,34 +44,39 @@
                 "linux"
             ],
             "images": null
-        },
-        {
-            "name": "imgkit",
-            "description": "Bulk image processing for the web. Drop a folder, get mobile, tablet and desktop sizes in WebP. No bloat.",
-            "url": "https://github.com/arcanesandip/imgkit",
-            "stars": 3,
-            "language": "Python",
-            "tags": [
-                "image-processing",
-                "python",
-                "responsive-images",
-                "webp"
-            ],
-            "images": null
-        },
-        {
-            "name": "react-starter",
-            "description": "Personal React + Tailwind starter. Clone and build.",
-            "url": "https://github.com/arcanesandip/react-starter",
-            "stars": 2,
-            "language": "JavaScript",
-            "tags": [
-                "react",
-                "starter-template",
-                "tailwindcss",
-                "vite"
-            ],
-            "images": null
         }
-    ]
+    ],
+    "languages": [
+        {
+            "name": "HTML",
+            "count": 2
+        },
+        {
+            "name": "Lua",
+            "count": 1
+        },
+        {
+            "name": "Python",
+            "count": 2
+        },
+        {
+            "name": "JavaScript",
+            "count": 1
+        }
+    ],
+    "articles": [
+        {
+            "title": "Three Distros, Two Dead Laptops, and a Kernel Panic Later \u2014 I Still Can\u2019t Pick a Monitor",
+            "url": "https://medium.com/@arcanesandip/three-distros-two-dead-laptops-and-a-kernel-panic-later-i-still-cant-pick-a-monitor-8e456f0626d4",
+            "published_at": "2026-07-20",
+            "summary": "I remember, once before heading home, connecting my Sony 32-inch TV to my laptop. I had Windows back then. Everything just worked \u2014 music playing on the side while I coded on the big screen. Productivity was at an all-time high."
+        },
+        {
+            "title": "I bought a hacksaw to fix my laptop. This is how I got there.",
+            "url": "https://medium.com/@arcanesandip/windows-to-linux-journey-1e2746338a2c",
+            "published_at": "2026-05-03",
+            "summary": "My laptop is pretty cool with 2.8K display, i7 13700H, DDR5 16GB RAM, NVIDIA 3050 6GB VRAM and a 1TB NVMe SSD. The specs are quite good, I just find the RAM and GPU a bit low now that I\u2019m exploring local AI too."
+        }
+    ],
+    "updated_at": "2026-11-28T15:51:15Z"
 }

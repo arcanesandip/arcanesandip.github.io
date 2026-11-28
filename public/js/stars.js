@@ -7,13 +7,17 @@
  *   removes transient elements after animation to avoid memory growth.
  *
  * Tradeoffs:
- * - Decorative only; respects browser performance and will not run when
- *   `prefers-reduced-motion` is set (handled in CSS/animation rules).
+ * - Decorative only; does not initialize when `prefers-reduced-motion` is set.
  */
 
 function spawnShootingStar() {
     const container = document.getElementById('star-container');
-    if (!container) return;
+    if (
+        !container ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+        return;
+    }
 
     const star = document.createElement('div');
     star.className = 'shooting-star';
@@ -32,6 +36,13 @@ function spawnShootingStar() {
 }
 
 export function initStarfield() {
+    if (
+        document.getElementById('star-container') ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+        return;
+    }
+
     const container = document.createElement('div');
     container.id = 'star-container';
     document.body.prepend(container);

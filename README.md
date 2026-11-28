@@ -9,35 +9,43 @@ Live at: https://arcanesandip.github.io
 ## How it works
 
 ```mermaid
-graph TD
-    A["builder/scanner.py"] --> C["projects.json"]
-    B["GitHub API + READMEs"] --> C
-    C --> D["public/js/app.js"]
-    D --> E["#repo-list"]
-    
-    subgraph Client Cache
-        D -.->|cached in localStorage| D
-    end
+flowchart TD
+    A["GitHub Actions<br/>scheduled or manual"] --> B["Checkout main<br/>Python 3.11"]
+    B --> C["builder/scanner.py"]
+    C --> D["GitHub API + README images"]
+    C --> E["Medium RSS"]
+    D --> F["projects.json + profile + WebP thumbnails"]
+    E --> F
+    F --> G["Commit generated data to main"]
+    F --> H["Upload artifact + deploy"]
+    H --> I["GitHub Pages<br/>index.html + projects.json"]
+    I --> J["public/js/app.js"]
+    J --> K["Languages, projects, articles"]
+    J -.->|read/write cache| L["localStorage"]
 ```
 
 1. **`builder/scanner.py`** calls the GitHub API for the repos listed in
    `PINNED_REPOS`, pulls the first image out of each repo's README, and
    generates desktop (800×450) and mobile (400×225) WebP thumbnails. It
-   also refreshes the profile picture from the GitHub avatar. Everything
-   is written to `projects.json` in one atomic write (temp file + `os.replace`)
-   so the file is never left half-written.
+   also refreshes the profile picture, counts selected languages across
+   public repositories, and imports the latest two Medium articles from
+   the profile RSS feed. If Medium is unavailable, the last generated
+   articles are retained. The complete payload is written to `projects.json`
+   in one atomic write (temp file + `os.replace`).
 2. **A GitHub Actions workflow** (`.github/workflows/`) runs the scanner
    daily (and on manual trigger), commits any changed `projects.json` /
    thumbnails back to the branch, and deploys the repo to GitHub Pages.
-3. **`index.html` + `public/js/app.js`** is the frontend. On load it
-   instantly renders whatever is in `localStorage`, then fetches a fresh
-   `projects.json` in the background and only re-renders if the data
-   actually changed. All dynamic text is escaped before being inserted
-   into the page.
+3. **`index.html` + `public/js/app.js`** is the frontend. If a valid cached
+   payload exists, it validates and normalizes it, then immediately renders
+   languages, project cards, articles, and the last-sync date while fetching
+   a fresh `projects.json`. Without a valid cache, it renders the fresh data
+   when available. It only re-renders when the payload changes. Dynamic text
+   is escaped, external links are restricted to GitHub and Medium, and
+   local-storage failures fall back to in-memory caching.
 
-Everything else — the starfield background, the ambient "zero-G" drift on
-cards, the contact modal — is a small, independent ES module under
-`public/js/`.
+The contact modal and Formspree submission remain an independent ES module
+under `public/js/`. The page uses native browser APIs and has no frontend
+framework or build step.
 
 ## Project structure
 
@@ -55,9 +63,9 @@ public/
     animation.css            Keyframes: loader, stars, drift, reduced-motion
     contact.css               Contact modal styles
   js/
-    app.js                    Fetches projects.json, renders project cards
-    stars.js                  Ambient/shooting star background
-    physics.js                Random ambient drift on decorative elements
+    app.js                    Validates and renders projects.json
+    stars.js                  Ambient/shooting star effects (reduced-motion aware)
+    physics.js                Randomized ambient drift (reduced-motion aware)
     email.js                  Contact modal open/close + Formspree submit
   assets/                     Profile pic, thumbnails, icons, favicons
 .github/workflows/            Scheduled scan + deploy workflow
@@ -72,7 +80,7 @@ TODO.md                       Known limitations, acknowledged as of v2.0.0
 git clone https://github.com/arcanesandip/arcanesandip.github.io.git
 cd arcanesandip.github.io
 
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r builder/requirements.txt
 
@@ -102,10 +110,11 @@ Both live at the top of `builder/scanner.py`:
 
 ## Deployment
 
-The GitHub Actions workflow runs on a daily schedule and on manual
-dispatch. It regenerates `projects.json` and thumbnails, commits changes
-back to the branch, and publishes the repo to GitHub Pages. No build step
-is required beyond that — the site is static HTML/CSS/JS served as-is.
+The workflow runs with Python 3.11 on `main` (daily and on manual dispatch).
+It regenerates `projects.json` and thumbnails, commits generated changes
+only to `main`, and publishes the site to GitHub Pages. The Pages source is
+configured to use `main`; no build step is required because the site is
+static HTML/CSS/JS.
 
 ## Known limitations
 

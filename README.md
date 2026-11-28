@@ -60,8 +60,8 @@ public/
     contact.css               Contact modal styles
   js/
     app.js                    Validates and renders projects.json
-    stars.js                  Optional ambient/shooting star effects
-    physics.js                Optional ambient drift helper
+    stars.js                  Ambient/shooting star effects (reduced-motion aware)
+    physics.js                Randomized ambient drift (reduced-motion aware)
     email.js                  Contact modal open/close + Formspree submit
   assets/                     Profile pic, thumbnails, icons, favicons
 .github/workflows/            Scheduled scan + deploy workflow

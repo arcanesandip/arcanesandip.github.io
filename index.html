@@ -33,7 +33,7 @@
         <div class="nav-links">
           <a href="#writing">Writing</a>
           <a class="button floating-element" id="nav-contact-btn" href="#contact-modal">
-            <span class="button-text">Contact</span>
+            <span class="button-text">Contact Me</span>
           </a>
         </div>
       </div>
@@ -61,8 +61,8 @@
       </section>
 
       <section id="languages" aria-labelledby="languages-heading">
-        <h2 id="languages-heading">Languages</h2>
-        <div id="language-list" aria-live="polite">
+        <h2 id="languages-heading">Languages across my repos</h2>
+        <div id="language-list" class="language-list" aria-live="polite">
           <p class="loading-msg">Loading language summary...</p>
         </div>
       </section>
@@ -75,7 +75,13 @@
       </section>
 
       <section id="writing" aria-labelledby="writing-heading">
-        <h2 id="writing-heading">Writing</h2>
+        <div class="section-heading">
+          <h2 id="writing-heading">Writing</h2>
+          <a class="button" href="https://medium.com/@arcanesandip" target="_blank" rel="noopener noreferrer">
+            <span class="button-text">All posts on Medium</span>
+            <img src="./public/assets/icons/arrow-right.svg" alt="" class="right-arrow-icon" aria-hidden="true">
+          </a>
+        </div>
         <div id="article-list" aria-live="polite">
           <p class="loading-msg">Loading latest articles...</p>
         </div>
@@ -118,10 +124,18 @@
 
     <footer id="footer">
       <nav class="social-links" aria-label="Social profiles">
-        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://github.com/arcanesandip">GitHub</a>
-        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://x.com/arcanesandip">X</a>
-        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://medium.com/@arcanesandip">Medium</a>
-        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://youtube.com/@arcanesandip">YouTube</a>
+        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://github.com/arcanesandip" aria-label="GitHub">
+          <img class="footer-icon" src="./public/assets/icons/github.svg" alt="" aria-hidden="true">
+        </a>
+        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://x.com/arcanesandip" aria-label="X">
+          <img class="footer-icon" src="./public/assets/icons/x.svg" alt="" aria-hidden="true">
+        </a>
+        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://medium.com/@arcanesandip" aria-label="Medium">
+          <img class="footer-icon" src="./public/assets/icons/medium.svg" alt="" aria-hidden="true">
+        </a>
+        <a class="icon-link" target="_blank" rel="noopener noreferrer" href="https://youtube.com/@arcanesandip" aria-label="YouTube">
+          <img class="footer-icon" src="./public/assets/icons/youtube.svg" alt="" aria-hidden="true">
+        </a>
       </nav>
       <p class="sync-status" id="sync-status" aria-live="polite">
         Updated automatically from GitHub and Medium.

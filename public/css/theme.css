@@ -7,9 +7,12 @@
 
 :root {
   /* --- Color Palette --- */
-  --color-primary-bg: hsl(0, 0%, 0%);
-  --color-secondary-text: hsl(0, 0%, 95%); 
-  --color-border-accent: hsl(0, 0%, 20%); 
+  --color-primary-bg: #000;
+  --color-secondary-text: #f5f5f5;
+  --color-secondary-muted: #a3a3a3;
+  --color-border-accent: #363636;
+  --color-surface-raised: #111;
+  --color-surface-placeholder: #303030;
 
   /* --- Complete Font Weight Scale --- */
   --weight-light: 300;
@@ -22,7 +25,7 @@
 
   /* --- Fluid Typography (Responsive Clamps) --- */
   /* Main Portfolio Headline (Scales smoothly from 32px to 48px) */
-  --font-size-title: clamp(2rem, 1.5rem + 2.5vw, 2.5rem);
+  --font-size-title: clamp(2.25rem, 1.5rem + 2.5vw, 3rem);
   
   /* Section Headings & Subheaders (Scales smoothly from 20px to 26px) */
   --font-size-heading: clamp(1.25rem, 1.06rem + 0.94vw, 1.625rem);
@@ -39,7 +42,7 @@
   --spacing-padding-internal: var(--spacing-gap);
 
   /* --- Borders, Lines & Interactive Padding --- */
-  --border-main: 3px solid var(--color-border-accent);
+  --border-main: 1px solid var(--color-border-accent);
   --underline-accent: 2px solid var(--color-secondary-text) underline;
   --padding-interactive: 0.5rem 1rem;
 
@@ -53,10 +56,10 @@
   --space-xxl: 7.5rem;
 
   /* Shared surface and motion tokens */
-  --surface-quiet: rgba(255, 255, 255, 0.1);
-  --surface-soft: rgba(255, 255, 255, 0.05);
+  --surface-quiet: rgba(255, 255, 255, 0.08);
+  --surface-soft: rgba(255, 255, 255, 0.04);
   --surface-muted: rgba(255, 255, 255, 0.2);
-  --surface-backdrop: rgba(0, 0, 0, 0.5);
+  --surface-backdrop: rgba(0, 0, 0, 0.88);
   --glass-blur: blur(12px);
   --glass-blur-soft: blur(4px);
   --transition-fast: 0.2s ease-in-out;

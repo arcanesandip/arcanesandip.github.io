@@ -32,6 +32,8 @@ builder/scanner.py
   └─ result: projects.json (Medium articles retained from prior data if RSS is unavailable)
 
 public/js/app.js
+  ├─ initialize the ambient starfield and zero-G element drift
+  │     skip decorative motion when prefers-reduced-motion is enabled
   ├─ read cached payload safely (localStorage or in-memory fallback)
   ├─ parse and normalize the payload
   │     validate required arrays and fields

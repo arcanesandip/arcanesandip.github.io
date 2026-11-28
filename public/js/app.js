@@ -1,6 +1,14 @@
+import { initStarfield } from './stars.js';
+import { applyZeroG } from './physics.js';
 import { initContactModal } from './email.js';
 
+initStarfield();
 initContactModal();
+
+const headerContainer = document.getElementById("portfolio-header-image-container");
+if (headerContainer) {
+    applyZeroG(headerContainer, { minDuration: 35, maxDuration: 55 });
+}
 
 const portfolioContainer = document.getElementById("repo-list");
 const languageContainer = document.getElementById("language-list");

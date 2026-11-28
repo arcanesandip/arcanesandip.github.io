@@ -117,15 +117,6 @@ a {
   31%, 100% { transform: translate(0); clip-path: inset(100% 0 100% 0); }
 }
 
-#star-container {
-  display: none;
-}
-
-.floating-element {
-  animation: none;
-  will-change: auto;
-}
-
 .nav-links {
   gap: var(--space-sm);
   font-size: var(--font-size-interactive);

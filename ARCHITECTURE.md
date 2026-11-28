@@ -32,22 +32,20 @@ builder/scanner.py
   └─ result: projects.json (Medium articles retained from prior data if RSS is unavailable)
 
 public/js/app.js
-  ├─ read cached payload from localStorage
-  │     try {
-  │       parse JSON
-  │       hydrate profile image + project cards
-  │     } catch {
-  │       ignore bad cache
-  │     }
+  ├─ read cached payload safely (localStorage or in-memory fallback)
+  ├─ parse and normalize the payload
+  │     validate required arrays and fields
+  │     allow HTTPS GitHub / Medium URLs and local asset paths only
+  ├─ render valid cached profile, languages, projects, articles, and sync date
   │
   ├─ fetch fresh ./projects.json
-  │     if ok -> parse JSON -> compare against cache
-  │     if changed -> write cache + rerender
-  │     if fail and no cache -> render offline error state
+  │     if ok -> parse + normalize -> compare against cached payload
+  │     if changed -> cache when possible + rerender all content
+  │     if fail and no valid cache -> render section-specific offline errors
   │
-  └─ renderProjects(projects)
-         uses escapeHTML() for dynamic repo text
-         builds DOM via innerHTML with sanitized strings
+  └─ renderLanguages(), renderProjects(), renderArticles()
+         escape dynamic text and attributes before template insertion
+         keep links and image paths within their permitted origins
 ```
 
 ## 2. FAIL (Defensive Isolation & Robustness Boundaries)
@@ -61,19 +59,18 @@ public/js/app.js
 - **Recommended hard boundary:** on any fatal branch-level failure after image processing begins, call `sys.exit(1)` before asset mutation to prevent out-of-sync state.
 
 ### LocalStorage sandboxing
-- **Intended isolation:** `localStorage` access must be wrapped in `try/catch` because Safari Private Browsing and restrictive environments can throw on read/write.
-- **Current implementation:** only the `JSON.parse` path is guarded. `localStorage.getItem(CACHE_KEY)` and `localStorage.setItem(CACHE_KEY, freshDataString)` are not fully sandboxed.
-- **Exact failure trap:** if `getItem` throws, the page will fail before rendering any fallback state.
+- **Isolation:** both `getItem` and `setItem` are guarded because private browsing and restrictive environments can throw.
+- **Fallback:** an in-memory cache preserves the latest payload when local storage is unavailable or full. A valid cached payload remains visible if the network sync fails.
 
 ### XSS neutralization
-- **Current mitigation:** `escapeHTML()` normalizes `&`, `<`, `>`, `"`, and `'` on repository strings.
-- **Scope:** applied to `project.name`, `project.description`, `project.url`, `project.language`, image URLs, and tag text.
-- **Remaining risk:** dynamic numeric or object fields like `project.stars` are still interpolated without explicit coercion; a malformed repo object could still produce unexpected page layout content.
+- **Text and attributes:** `escapeHTML()` normalizes `&`, `<`, `>`, `"`, and `'` before dynamic values are inserted into templates.
+- **URL boundaries:** project links are restricted to HTTPS GitHub URLs, article links to HTTPS Medium URLs, and images to local assets or approved GitHub image hosts.
+- **Schema handling:** malformed entries are skipped with a warning; invalid top-level payloads are rejected before rendering.
 
 ### Runtime recovery
-- **Cache fallback:** if `projects.json` fetch fails and cached payload exists, the UI retains stale content.
-- **Offline state:** if no cache exists, the UI writes `<p class="error-msg">Offline: Could not load projects.</p>`.
-- **Edge-case gap:** blank `projects.json` or corrupted JSON triggers the catch block, but the code does not distinguish between unreachable service and invalid payload; the error state remains generic.
+- **Cache fallback:** a valid cached payload stays visible when `projects.json` cannot be fetched or validated.
+- **Offline state:** without a valid cache, the project, language, and article sections each display an offline message.
+- **Storage failure:** rendering continues with the in-memory fallback if browser storage cannot be read or written.
 
 ## 3. SCALE (Structural Bounds & Computational Metrics)
 
@@ -85,15 +82,14 @@ public/js/app.js
 | image downloads | 0-2 downloads per pinned repo | network+CPU bound | full image decode/resize for every run; this scales poorly with repo count |
 
 ### Array Rendering
-- **Current cost profile:** `renderProjects()` iterates linearly over `projects` and executes `projectCard.innerHTML = ...` for each item.
-- **DOM overhead:** O(n) node creation plus O(n) string concatenation. With 100+ items, browser layout and paint cost becomes significant.
-- **Layout thrash points:** each appended card can force reflow if CSS is not fully computed prior to insertion. Using a `DocumentFragment` or batching inserts is recommended for >20 cards.
+- **Current cost profile:** each renderer maps its array into a single template string and assigns it once to its container.
+- **DOM overhead:** work and resulting DOM scale linearly with project/article count. The current payload is deliberately limited to three projects and two articles.
 
 ### Data Footprint constraints
 | Payload | Current Size | Growth risk | Recommendation |
 |---|---|---|---|
 | `projects.json` | few KB for 3 repos | can exceed MB if descriptions or tag arrays grow | limit repo descriptions to 512 chars; avoid embedding large image payloads directly |
-| Cached JSON | browser localStorage | browser quota varies by origin | guard `setItem` with quota catch; degrade to memory-only fallback if full |
+| Cached JSON | browser localStorage | browser quota varies by origin | guarded read/write; degrade to memory-only fallback if unavailable |
 | Image assets | WebP thumbnails | CPU-heavy resize for each pipeline run | cache generated thumbnails and skip reprocessing if source unchanged |
 
 ## 4. AGE (Long-Term Structural Durability & Code Decay)
@@ -107,7 +103,7 @@ public/js/app.js
 
 ### Zero-dependency frontend durability
 - **Confirmed:** `public/js` uses only native ES modules plus browser DOM APIs.
-- **Language assumptions:** `fetch`, `localStorage`, `classList`, `style.setProperty`, `document.createElement`, `import` modules.
+- **Language assumptions:** `fetch`, `localStorage`, `URL`, `Intl.DateTimeFormat`, DOM APIs, and native ES modules.
 - **Zero-dependency risk:** browser privacy modes may break `localStorage`; this is a compatibility risk, not a library risk.
 - **Future check:** if browser engines remove inline module support or private browsing semantics change, validate that only these native APIs are used.
 
@@ -117,8 +113,7 @@ public/js/app.js
 - `index.html` still contains `script-src 'unsafe-inline'` and `style-src 'unsafe-inline'`, which adds long-term maintenance debt for CSP hardening.
 
 ## Summary
-This document defines the current architecture as a simple producer/consumer pipeline with an automated ingestion engine, an atomic JSON drop target, and a vanilla browser hydration layer. The most material weaknesses are:
+This document defines the current architecture as a simple producer/consumer pipeline with an automated ingestion engine, an atomic JSON drop target, and a validated vanilla browser hydration layer. The most material weaknesses are:
 - incomplete hard process aborts in `builder/scanner.py`
-- partial localStorage sandboxing in `public/js/app.js`
 - guest-rendering scale risks when repo arrays grow beyond tens of entries
 - future API decay risk in hard-coded GitHub REST schema keys

@@ -13,9 +13,14 @@ builder/scanner.py
   │     ├─ download image + convert/resize to WebP
   │     └─ collect metadata fields
   │
+  ├─ fetch up to two Medium posts from the profile RSS feed
+  ├─ count configured languages across public repositories
   ├─ assemble payload {
   │       profile_img,
-  │       projects: [ { name, description, url, stars, language, tags, images }, ... ]
+  │       projects: [ { name, description, url, stars, language, tags, images }, ... ],
+  │       languages: [ { name, count }, ... ],
+  │       articles: [ { title, url, published_at, summary }, ... ],
+  │       updated_at
   │     }
   │
   ├─ write JSON atomically:
@@ -24,7 +29,7 @@ builder/scanner.py
   │     fsync(temp)
   │     os.replace(temp, projects.json)
   │
-  └─ result: projects.json
+  └─ result: projects.json (Medium articles retained from prior data if RSS is unavailable)
 
 public/js/app.js
   ├─ read cached payload from localStorage

@@ -13,7 +13,7 @@ graph TD
     A["builder/scanner.py"] --> C["projects.json"]
     B["GitHub API + READMEs"] --> C
     C --> D["public/js/app.js"]
-    D --> E["#repo-list"]
+    D --> E["Languages + projects + articles"]
     
     subgraph Client Cache
         D -.->|cached in localStorage| D
@@ -31,15 +31,17 @@ graph TD
 2. **A GitHub Actions workflow** (`.github/workflows/`) runs the scanner
    daily (and on manual trigger), commits any changed `projects.json` /
    thumbnails back to the branch, and deploys the repo to GitHub Pages.
-3. **`index.html` + `public/js/app.js`** is the frontend. On load it
-   instantly renders whatever is in `localStorage`, then fetches a fresh
-   `projects.json` in the background and only re-renders if the data
-   actually changed. All dynamic text is escaped before being inserted
-   into the page.
+3. **`index.html` + `public/js/app.js`** is the frontend. If a valid cached
+   payload exists, it validates and normalizes it, then immediately renders
+   languages, project cards, articles, and the last-sync date while fetching
+   a fresh `projects.json`. Without a valid cache, it renders the fresh data
+   when available. It only re-renders when the payload changes. Dynamic text
+   is escaped, external links are restricted to GitHub and Medium, and
+   local-storage failures fall back to in-memory caching.
 
-Everything else — the starfield background, the ambient "zero-G" drift on
-cards, the contact modal — is a small, independent ES module under
-`public/js/`.
+The contact modal and Formspree submission remain an independent ES module
+under `public/js/`. The page uses native browser APIs and has no frontend
+framework or build step.
 
 ## Project structure
 
@@ -57,9 +59,9 @@ public/
     animation.css            Keyframes: loader, stars, drift, reduced-motion
     contact.css               Contact modal styles
   js/
-    app.js                    Fetches projects.json, renders project cards
-    stars.js                  Ambient/shooting star background
-    physics.js                Random ambient drift on decorative elements
+    app.js                    Validates and renders projects.json
+    stars.js                  Optional ambient/shooting star effects
+    physics.js                Optional ambient drift helper
     email.js                  Contact modal open/close + Formspree submit
   assets/                     Profile pic, thumbnails, icons, favicons
 .github/workflows/            Scheduled scan + deploy workflow

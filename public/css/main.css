@@ -314,6 +314,13 @@ a {
   font-size: var(--font-size-interactive);
 }
 
+.placeholder-letter {
+  color: #292929;
+  font-size: clamp(4rem, 9vw, 6rem);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
 .card-content {
   display: flex;
   height: 100%;
@@ -452,6 +459,12 @@ a.button:hover,
   font-size: 1.05rem;
   font-weight: var(--weight-semi-bold);
   line-height: 1.4;
+}
+
+.article-title a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-accent);
+  text-underline-offset: 0.2em;
 }
 
 .article-summary {

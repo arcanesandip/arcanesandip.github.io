@@ -76,7 +76,7 @@ TODO.md                       Known limitations, acknowledged as of v2.0.0
 git clone https://github.com/arcanesandip/arcanesandip.github.io.git
 cd arcanesandip.github.io
 
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r builder/requirements.txt
 
@@ -106,10 +106,16 @@ Both live at the top of `builder/scanner.py`:
 
 ## Deployment
 
-The GitHub Actions workflow runs on a daily schedule and on manual
-dispatch. It regenerates `projects.json` and thumbnails, commits changes
-back to the branch, and publishes the repo to GitHub Pages. No build step
-is required beyond that — the site is static HTML/CSS/JS served as-is.
+The updated workflow supports manual dispatch and a daily schedule once
+promoted to the default branch. It checks out `dev`, regenerates
+`projects.json` and thumbnails, commits generated changes only to `dev`,
+and publishes the site to GitHub Pages. The Pages source is configured to
+use `dev`; no build step is required because the site is static HTML/CSS/JS.
+
+The scheduled workflow definition on the unchanged `main` branch still has
+its previous behavior and writes to `main`. Do not dispatch that version;
+the safe `dev`-targeting workflow must be intentionally promoted to `main`
+before the scheduled run is migrated.
 
 ## Known limitations
 

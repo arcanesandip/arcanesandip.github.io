@@ -9,15 +9,19 @@ Live at: https://arcanesandip.github.io
 ## How it works
 
 ```mermaid
-graph TD
-    A["builder/scanner.py"] --> C["projects.json"]
-    B["GitHub API + READMEs"] --> C
-    C --> D["public/js/app.js"]
-    D --> E["Languages + projects + articles"]
-    
-    subgraph Client Cache
-        D -.->|cached in localStorage| D
-    end
+flowchart TD
+    A["GitHub Actions<br/>scheduled or manual"] --> B["Checkout dev<br/>Python 3.11"]
+    B --> C["builder/scanner.py"]
+    C --> D["GitHub API + README images"]
+    C --> E["Medium RSS"]
+    D --> F["projects.json + profile + WebP thumbnails"]
+    E --> F
+    F --> G["Commit generated data to dev"]
+    F --> H["Upload artifact + deploy"]
+    H --> I["GitHub Pages<br/>index.html + projects.json"]
+    I --> J["public/js/app.js"]
+    J --> K["Languages, projects, articles"]
+    J -.->|read/write cache| L["localStorage"]
 ```
 
 1. **`builder/scanner.py`** calls the GitHub API for the repos listed in
@@ -76,7 +80,7 @@ TODO.md                       Known limitations, acknowledged as of v2.0.0
 git clone https://github.com/arcanesandip/arcanesandip.github.io.git
 cd arcanesandip.github.io
 
-python3.12 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r builder/requirements.txt
 
@@ -106,11 +110,12 @@ Both live at the top of `builder/scanner.py`:
 
 ## Deployment
 
-The updated workflow supports manual dispatch and a daily schedule once
-promoted to the default branch. It checks out `dev`, regenerates
-`projects.json` and thumbnails, commits generated changes only to `dev`,
-and publishes the site to GitHub Pages. The Pages source is configured to
-use `dev`; no build step is required because the site is static HTML/CSS/JS.
+The updated workflow runs with Python 3.11 and supports manual dispatch and
+a daily schedule once promoted to the default branch. It checks out `dev`,
+regenerates `projects.json` and thumbnails, commits generated changes only
+to `dev`, and publishes the site to GitHub Pages. The Pages source is
+configured to use `dev`; no build step is required because the site is
+static HTML/CSS/JS.
 
 The scheduled workflow definition on the unchanged `main` branch still has
 its previous behavior and writes to `main`. Do not dispatch that version;

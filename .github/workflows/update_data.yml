@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dev
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python
@@ -58,8 +58,8 @@ jobs:
           fi
 
           git commit -m "chore: refresh generated portfolio data"
-          git pull --rebase origin dev
-          git push origin HEAD:dev
+          git pull --rebase origin main
+          git push origin HEAD:main
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

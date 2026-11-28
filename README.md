@@ -10,13 +10,13 @@ Live at: https://arcanesandip.github.io
 
 ```mermaid
 flowchart TD
-    A["GitHub Actions<br/>scheduled or manual"] --> B["Checkout dev<br/>Python 3.11"]
+    A["GitHub Actions<br/>scheduled or manual"] --> B["Checkout main<br/>Python 3.11"]
     B --> C["builder/scanner.py"]
     C --> D["GitHub API + README images"]
     C --> E["Medium RSS"]
     D --> F["projects.json + profile + WebP thumbnails"]
     E --> F
-    F --> G["Commit generated data to dev"]
+    F --> G["Commit generated data to main"]
     F --> H["Upload artifact + deploy"]
     H --> I["GitHub Pages<br/>index.html + projects.json"]
     I --> J["public/js/app.js"]
@@ -110,17 +110,11 @@ Both live at the top of `builder/scanner.py`:
 
 ## Deployment
 
-The updated workflow runs with Python 3.11 and supports manual dispatch and
-a daily schedule once promoted to the default branch. It checks out `dev`,
-regenerates `projects.json` and thumbnails, commits generated changes only
-to `dev`, and publishes the site to GitHub Pages. The Pages source is
-configured to use `dev`; no build step is required because the site is
+The workflow runs with Python 3.11 on `main` (daily and on manual dispatch).
+It regenerates `projects.json` and thumbnails, commits generated changes
+only to `main`, and publishes the site to GitHub Pages. The Pages source is
+configured to use `main`; no build step is required because the site is
 static HTML/CSS/JS.
-
-The scheduled workflow definition on the unchanged `main` branch still has
-its previous behavior and writes to `main`. Do not dispatch that version;
-the safe `dev`-targeting workflow must be intentionally promoted to `main`
-before the scheduled run is migrated.
 
 ## Known limitations
 

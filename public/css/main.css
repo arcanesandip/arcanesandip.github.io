@@ -523,6 +523,11 @@ a.button:hover,
   height: 22px;
 }
 
+.footer-icon-youtube {
+  width: 24px;
+  height: 24px;
+}
+
 .sync-status {
   color: var(--color-secondary-muted);
   font-size: var(--font-size-interactive);

@@ -19,6 +19,7 @@ import os
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+import hashlib
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
@@ -42,6 +43,25 @@ os.makedirs(IMG_DIR, exist_ok=True)
 
 # Fetch Token from GitHub Actions Environment securely
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
+
+def file_digest(path):
+    """Return a stable hash for an existing file, or None when it is absent."""
+    try:
+        with open(path, "rb") as file:
+            return hashlib.sha256(file.read()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+def asset_digests():
+    """Capture generated profile and project-thumbnail file state."""
+    digests = {"profile": file_digest(PROFILE_PATH)}
+    try:
+        for filename in sorted(os.listdir(IMG_DIR)):
+            if filename.endswith(".webp"):
+                digests[filename] = file_digest(os.path.join(IMG_DIR, filename))
+    except FileNotFoundError:
+        pass
+    return digests
 
 def get_auth_headers():
     """Generates proper headers for GitHub API authentication."""
@@ -224,6 +244,19 @@ def main():
         print("Secure identity token loaded.")
     else:
         print("Warning: Running without an identity token (susceptible to rate limits).")
+
+    target_path = os.path.abspath(os.path.join(BASE_DIR, '..', 'projects.json'))
+    existing_output = {}
+    try:
+        with open(target_path, encoding="utf-8") as existing_file:
+            existing_output = json.load(existing_file)
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"Warning: Could not read existing portfolio data: {e}")
+
+    existing_updated_at = existing_output.get("updated_at") if isinstance(existing_output, dict) else None
+    existing_data = dict(existing_output) if isinstance(existing_output, dict) else {}
+    existing_data.pop("updated_at", None)
+    assets_before = asset_digests()
     
     # 1. PROCESS PROFILE PIC FIRST
     pfp_path = process_profile_pic()
@@ -293,11 +326,24 @@ def main():
         "projects": portfolio_data,
         "languages": languages,
         "articles": articles,
-        "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        "updated_at": existing_updated_at
     }
 
+    output_without_timestamp = dict(output)
+    output_without_timestamp.pop("updated_at", None)
+    assets_after = asset_digests()
+    meaningful_change = output_without_timestamp != existing_data or assets_after != assets_before
+
+    if meaningful_change:
+        output["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        print("Detected portfolio content or asset changes.")
+    elif not isinstance(existing_updated_at, str):
+        output["updated_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        print("Existing sync time is unavailable; setting it now.")
+    else:
+        print("No portfolio content or asset changes detected; preserving sync time.")
+
     # Safely write the portfolio JSON atomically to prevent corruption
-    target_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'projects.json'))
     temp_dir = os.path.dirname(target_path)
     with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', delete=False, dir=temp_dir, suffix='.tmp') as tmp_file:
         json.dump(output, tmp_file, indent=4)

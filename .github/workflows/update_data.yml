@@ -52,12 +52,36 @@ jobs:
             find public/assets/project-thumbs -name "*.webp" -exec git add -- {} +
           fi
 
-          if git diff --cached --quiet; then
-            echo "No generated changes to commit."
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh generated portfolio data"
+            git pull --rebase origin main
+            git push origin HEAD:main
             exit 0
           fi
 
-          git commit -m "chore: refresh generated portfolio data"
+          MAINTENANCE_FILE=".github/automation-maintenance.txt"
+          TODAY=$(date -u +%F)
+          COMMIT_MAINTENANCE=false
+
+          if [ ! -f "$MAINTENANCE_FILE" ]; then
+            COMMIT_MAINTENANCE=true
+          else
+            LAST_MAINTENANCE=$(cat "$MAINTENANCE_FILE")
+            LAST_EPOCH=$(date -u -d "$LAST_MAINTENANCE" +%s)
+            TODAY_EPOCH=$(date -u -d "$TODAY" +%s)
+            if [ $(( (TODAY_EPOCH - LAST_EPOCH) / 86400 )) -ge 30 ]; then
+              COMMIT_MAINTENANCE=true
+            fi
+          fi
+
+          if [ "$COMMIT_MAINTENANCE" != true ]; then
+            echo "No generated or maintenance changes to commit."
+            exit 0
+          fi
+
+          echo "$TODAY" > "$MAINTENANCE_FILE"
+          git add "$MAINTENANCE_FILE"
+          git commit -m "chore: maintain portfolio automation"
           git pull --rebase origin main
           git push origin HEAD:main
 
